@@ -76,11 +76,29 @@ Technical details, what changed, and the to-do list are in
 | vsomeip 2 port of the renderer | done; compiles with the head unit's gcc 7.5 |
 | Renderer tests (unit toolchain, Docker) | pass |
 | Tool, app and release tests | pass |
-| Final link of the vsomeip 2 build | **waiting**: needs the unit's own `libvsomeip.so.2` symbols |
-| Install packages | not yet |
+| Final link of the vsomeip 2 build | done; checked against a 19w26 unit's `libvsomeip.so.2.14.11` (vtable, 604 symbols) and RAMSES 19.0.7 |
+| Centre-screen reading | 19w26 has no `winston-grabber`; the tool takes screenshots with the unit's own `ivi-screenshot-control` and reads the PNG (tested on a real 19w26 screenshot) |
+| Store install from source (Branch) | ready: `mgu-repo.json` at the root, tools committed prebuilt |
 | Tested on a car | **no** |
 
-## Requirements (once it's released)
+## Install from the Store (Branch)
+
+**Untested on a car.** Take a coding backup first, and keep SSH working.
+
+1. In the mgu Store on the car: **Sources → Add**, `MrNasser9/waze-hud-2019`,
+   read as **Branch** `main`.
+2. Install **Waze HUD 2019**. The Store installs `cluster-render-vs2` and
+   `waze-hud-19w26` (tools, prebuilt in `native/*/prebuilt/`) first, then
+   builds the app on the head unit.
+3. Start a route in Waze on CarPlay: the next turn's arrow should show on
+   the HUD.
+
+To turn it off, remove the app and both tools in the Store.
+
+The prebuilt tools are made with `make -C native/<tool> target` (Docker)
+and `tools/stage-prebuilt.py native/cluster-render-vs2 native/waze-hud-19w26`.
+
+## Requirements
 
 - BMW with iDrive 7 (MGU), the 12.3" screen, a HUD, and CarPlay.
 - 2019 head-unit software (vsomeip 2, no `libvsomeip3.so.3`).
@@ -98,6 +116,7 @@ Use it on your own car, at your own risk.
   ([waze-hud](https://github.com/JustAnotherPU/waze-hud)),
   GPL-3.0-or-later.
 - **vsomeip** headers: COVESA, MPL-2.0.
+- **tinf** (PNG inflate): Joergen Ibsen, zlib license.
 
 This is a modified version of their work. Changes are listed in
 [NOTICE-19w26](NOTICE-19w26), and each file keeps its original license
@@ -137,9 +156,19 @@ what it works with.
 
 ### الحالة
 
-⚠️ **ما انجرب على سيارة للحين.** باقي الربط النهائي لنسخة المكتبة القديمة،
-وتجهيز ملفات التركيب. **لا تركبه على سيارتك** إلا لا طلع إصدار مكتوب فيه إنه
-انجرب.
+⚠️ **ما انجرب على سيارة للحين.** الربط مع مكتبة 2019 خلص وانفحص على ملفات
+سيارة حقيقية، وقراءة الشاشة صارت بأداة السيارة نفسها (`ivi-screenshot-control`)
+لأن `winston-grabber` مو موجود في 2019.
+
+### التركيب من المتجر
+
+1. خذ نسخة احتياطية للكودنق قبل أي شي.
+2. في المتجر بالسيارة: **Sources → Add** واكتب `MrNasser9/waze-hud-2019`
+   واختار **Branch** `main`.
+3. ركّب **Waze HUD 2019**، والمتجر يركب الأداتين قبله.
+4. شغّل مسار في ويز على الكاربلاي، والمفروض يطلع السهم في الـHUD.
+
+وللإلغاء: احذف التطبيق والأداتين من المتجر.
 
 ### الشكر
 

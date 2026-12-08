@@ -16,6 +16,7 @@
 #include <cstring>
 
 #include "log.h"
+#include "png_read.h"
 
 extern char **environ;
 
@@ -25,7 +26,10 @@ namespace woc {
 
 ScreenGrab::ScreenGrab(const ScreenGrabConfig &c) : c_(c)
 {
-    th_ = std::thread(&ScreenGrab::run, this);
+    /* waze-hud-19w26: winston-grabber where it exists, else the screenshooter */
+    shots_ = c_.mode == "ivi" ||
+             (c_.mode == "auto" && access(c_.grabber.c_str(), X_OK) != 0 && access(c_.shooter.c_str(), X_OK) == 0);
+    th_ = std::thread(shots_ ? &ScreenGrab::run_shots : &ScreenGrab::run, this);
 }
 
 ScreenGrab::~ScreenGrab()
@@ -48,8 +52,8 @@ std::string ScreenGrab::state() const
 {
     std::lock_guard<std::mutex> l(mu_);
     char buf[160];
-    std::snprintf(buf, sizeof buf, "centre screen: %s, %u frames, %u starts, the last %lld ms ago",
-                  pid_ > 0 ? "grabbing" : "idle", frames_, starts_,
+    std::snprintf(buf, sizeof buf, "centre screen (%s): %s, %u frames, %u starts, the last %lld ms ago",
+                  shots_ ? "screenshots" : "grabber", pid_ > 0 ? "grabbing" : want_ ? "on" : "idle", frames_, starts_,
                   at_ms_ ? (long long)(now_ms() - at_ms_) : -1LL);
     return buf;
 }
@@ -214,6 +218,142 @@ void ScreenGrab::run()
     if (fd >= 0)
         close(fd);
     reap(true);
+}
+
+/* waze-hud-19w26: one screenshot into shot_file. ivi-screenshot-control
+ * asks the compositor, which writes the file, and waits for it (inotify);
+ * it is given 5 s, then killed. true once the file is there. */
+bool ScreenGrab::shoot(std::string *why)
+{
+    unlink(c_.shot_file.c_str());
+    const std::string xdg = "XDG_RUNTIME_DIR=" + c_.wayland_dir;
+    std::vector<char *> envp;
+    for (char **e = environ; *e; e++)
+        if (std::strncmp(*e, "XDG_RUNTIME_DIR=", 16) != 0 && std::strncmp(*e, "WAYLAND_DISPLAY=", 16) != 0)
+            envp.push_back(*e);
+    envp.push_back(const_cast<char *>(xdg.c_str()));
+    envp.push_back(const_cast<char *>("WAYLAND_DISPLAY=wayland-0"));
+    envp.push_back(nullptr);
+    char *argv[] = {const_cast<char *>(c_.shooter.c_str()), const_cast<char *>("--screenshot"),
+                    const_cast<char *>(c_.screen.c_str()), const_cast<char *>("-f"),
+                    const_cast<char *>(c_.shot_file.c_str()), nullptr};
+    posix_spawn_file_actions_t fa;
+    posix_spawnattr_t at;
+    posix_spawn_file_actions_init(&fa);
+    posix_spawnattr_init(&at);
+    for (int i = 0; i < 3; i++)   /* it prints "<file> written" for each */
+        posix_spawn_file_actions_addopen(&fa, i, "/dev/null", O_RDWR, 0);
+    sigset_t none;
+    sigemptyset(&none);
+    posix_spawnattr_setsigmask(&at, &none);
+    posix_spawnattr_setflags(&at, POSIX_SPAWN_SETSIGMASK);
+    pid_t pid = -1;
+    const int err = posix_spawn(&pid, c_.shooter.c_str(), &fa, &at, argv, envp.data());
+    posix_spawn_file_actions_destroy(&fa);
+    posix_spawnattr_destroy(&at);
+    if (err) {
+        *why = std::string("cannot start ") + c_.shooter + ": " + strerror(err);
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        pid_ = pid;
+        starts_++;
+    }
+    int st = 0;
+    bool done = false;
+    for (int i = 0; i < 100 && !stop_; i++) {   /* at most 5 s */
+        if (waitpid(pid, &st, WNOHANG) == pid) {
+            done = true;
+            break;
+        }
+        usleep(50 * 1000);
+    }
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        pid_ = -1;
+    }
+    if (!done) {
+        kill(pid, SIGKILL);
+        waitpid(pid, &st, 0);
+        *why = "no screenshot within 5 s";
+        return false;
+    }
+    if (!WIFEXITED(st) || WEXITSTATUS(st) != 0) {
+        char b[64];
+        std::snprintf(b, sizeof b, "the screenshooter failed (%s %d)", WIFSIGNALED(st) ? "signal" : "status",
+                      WIFSIGNALED(st) ? WTERMSIG(st) : WEXITSTATUS(st));
+        *why = b;
+        return false;
+    }
+    return true;
+}
+
+void ScreenGrab::run_shots()
+{
+    const bool whole = !c_.crop_w || !c_.crop_h;
+    PngCrop crop;
+    if (!whole)
+        crop.x0 = c_.crop_x, crop.y0 = c_.crop_y, crop.x1 = c_.crop_x + c_.crop_w, crop.y1 = c_.crop_y + c_.crop_h;
+    std::vector<uint8_t> y((size_t)c_.w * c_.h), file;
+    const int64_t period = 1000 / (c_.fps ? c_.fps : 1);
+    bool told = false;
+    int backoff_s = 3;
+    int64_t retry_ms = 0;
+    std::string last_why;
+    while (!stop_) {
+        if (!want_ || now_ms() < retry_ms) {
+            usleep(200 * 1000);
+            continue;
+        }
+        if (!told)
+            log_info("hud: reading the centre screen with screenshots (%s, %ux%u, up to %u a second)",
+                     c_.shooter.c_str(), c_.w, c_.h, c_.fps);
+        told = true;
+        const int64_t t0 = now_ms();
+        std::string why;
+        bool ok = shoot(&why);
+        if (ok) {
+            file.clear();
+            const int fd = open(c_.shot_file.c_str(), O_RDONLY | O_CLOEXEC);
+            if (fd < 0) {
+                why = std::string("cannot read the screenshot: ") + strerror(errno);
+                ok = false;
+            } else {
+                uint8_t b[65536];
+                for (ssize_t n; (n = read(fd, b, sizeof b)) > 0;)
+                    file.insert(file.end(), b, b + n);
+                close(fd);
+                unsigned w = 0, h = 0;
+                ok = png_to_luma(file.data(), file.size(), c_.w, c_.h, crop, &y, &w, &h, &why);
+            }
+            unlink(c_.shot_file.c_str());
+        }
+        if (!ok) {
+            if (why != last_why)
+                log_warn("hud: centre screen screenshot: %s; again in %d s", why.c_str(), backoff_s);
+            last_why = why;
+            retry_ms = now_ms() + backoff_s * 1000;
+            backoff_s = std::min(backoff_s * 2, 60);
+            continue;
+        }
+        if (!last_why.empty())
+            log_info("hud: centre screen screenshots work again");
+        last_why.clear();
+        backoff_s = 3;
+        {
+            std::lock_guard<std::mutex> l(mu_);
+            y_.swap(y);
+            if (y.size() != y_.size())
+                y.resize(y_.size());
+            at_ms_ = now_ms();
+            frames_++;
+        }
+        const int64_t spent = now_ms() - t0;
+        if (spent < period)
+            usleep((useconds_t)(period - spent) * 1000);
+    }
+    unlink(c_.shot_file.c_str());
 }
 
 }  // namespace woc

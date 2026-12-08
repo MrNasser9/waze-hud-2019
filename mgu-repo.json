@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "components": [
+    { "id": "cluster-render-vs2", "kind": "tool", "path": "native/cluster-render-vs2/prebuilt", "mguHmi": ["ID7"] },
+    { "id": "waze-hud-19w26", "kind": "tool", "path": "native/waze-hud-19w26/prebuilt", "mguHmi": ["ID7"] },
+    { "id": "waze_hud_19w26", "kind": "app", "path": "apps/waze_hud_19w26", "build": "unit",
+      "requires": { "waze-hud-19w26": "1.2.0" }, "uninstallable": true, "mguHmi": ["ID7"] }
+  ]
+}

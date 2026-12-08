@@ -45,12 +45,16 @@ T = $(BUILD)/target
 # component.json's version, compiled into the binary for its log file.
 VERSION := $(shell sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' component.json)
 
+# waze-hud-19w26: the screenshot reader for 2019 software and its inflate
+# (tinf, zlib license).
+PNG_SRC = src/png_read.cpp src/third_party/tinf/tinflate.cpp src/third_party/tinf/tinfzlib.cpp src/third_party/tinf/adler32.cpp
 # The capture, decode and map feed (own files), the kit's atlas, packing and
 # geometry, and the shared renderer's client.
 WOC_SRC = src/main.cpp src/video_producer.cpp src/freeze_watch.cpp src/alt_screen.cpp src/map_feed.cpp src/control.cpp src/h264_source.cpp \
           src/guide_setting.cpp \
           src/udp_source.cpp src/avb_source.cpp src/framing_probe.cpp src/rtp_h264.cpp \
           src/decoder_msdk.cpp src/nal_reader.cpp src/stream_health.cpp src/hud_draw.cpp src/hud_banner.cpp src/hud_maparrow.cpp src/hud_route.cpp src/screen_grab.cpp src/hud_arrows.cpp \
+          $(PNG_SRC) \
           $(KIT)/map_geometry.cpp $(KIT)/yuv_atlas.cpp \
           $(KIT)/block_pack.cpp
 CR_SRC  = $(CR)/client/client.cpp $(CR)/client/protocol.cpp
@@ -64,7 +68,8 @@ CPP_TESTS = $(BUILD)/host/nal_reader_test $(BUILD)/host/rtp_h264_test $(BUILD)/h
 		$(BUILD)/host/stream_health_test $(BUILD)/host/source_crop_test \
 		$(BUILD)/host/map_rect_test $(BUILD)/host/guide_setting_test \
 		$(BUILD)/host/hud_banner_test $(BUILD)/host/hud_feed_test $(BUILD)/host/hud_maparrow_test \
-		$(BUILD)/host/hud_route_test $(BUILD)/host/send_gate_test
+		$(BUILD)/host/hud_route_test $(BUILD)/host/send_gate_test \
+		$(BUILD)/host/png_read_test $(BUILD)/host/screen_grab_shots_test
 
 all: test
 
@@ -115,6 +120,10 @@ test-cpp: $(CPP_TESTS)
 	$(BUILD)/host/hud_maparrow_test
 	$(BUILD)/host/hud_route_test
 	$(BUILD)/host/send_gate_test
+	$(PYTHON) test/png_fixture.py card test/data/carplay-card-30m.pgm $(BUILD)/host/card.png $(BUILD)/host/card.luma
+	$(BUILD)/host/png_read_test $(BUILD)/host/card.png $(BUILD)/host/card.luma
+	rm -rf $(BUILD)/host/shots && mkdir -p $(BUILD)/host/shots
+	$(BUILD)/host/screen_grab_shots_test $(abspath $(BUILD))/host/shots $(abspath $(BUILD))/host/card.png $(abspath $(BUILD))/host/card.luma
 	$(PYTHON) tools/hud_templates.py --self-test
 	$(PYTHON) tools/route_calibrate.py --self-test
 	$(PYTHON) test/tools/make_route_none.py $(BUILD)/host/map-route-none.yuv && cmp $(BUILD)/host/map-route-none.yuv test/data/map-route-none.yuv
@@ -132,6 +141,15 @@ test-x86-in-docker:
 test-firmware:
 	@test -n "$(ROOTFS)" || { echo "set ROOTFS (a copy of the unit's root file system)"; exit 2; }
 	sh patch/test/firmware/run.sh "$(ROOTFS)"
+
+# The PNG reader for the screenshooter (2019 software), and the grab with it
+$(BUILD)/host/png_read_test: test/png_read_test.cpp src/png_read.h $(PNG_SRC)
+	mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -Isrc -o $@ test/png_read_test.cpp $(PNG_SRC)
+
+$(BUILD)/host/screen_grab_shots_test: test/screen_grab_shots_test.cpp src/screen_grab.cpp src/screen_grab.h src/png_read.h $(PNG_SRC) $(CR)/src/log.cpp
+	mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -Isrc -I$(CR)/src -I$(CR)/include -I$(CR) -o $@ test/screen_grab_shots_test.cpp src/screen_grab.cpp $(PNG_SRC) $(CR)/src/log.cpp -lpthread
 
 $(BUILD)/host/source_crop_test: test/source_crop_test.cpp src/source_crop.h
 	mkdir -p $(@D)
@@ -225,11 +243,11 @@ $(BUILD)/host/hud_banner_test: test/hud_banner_test.cpp $(HUD_SRC) src/hud_draw.
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ test/hud_banner_test.cpp $(HUD_SRC)
 
 # The HUD arrows next to the map feed, on one shared renderer (as map_feed_test).
-$(BUILD)/host/hud_feed_test: test/hud_feed_test.cpp src/hud_arrows.cpp src/hud_arrows.h src/hud_maparrow.cpp src/hud_route.cpp src/hud_route.h src/screen_grab.cpp $(HUD_SRC) src/map_feed.cpp \
+$(BUILD)/host/hud_feed_test: test/hud_feed_test.cpp src/hud_arrows.cpp src/hud_arrows.h src/hud_maparrow.cpp src/hud_route.cpp src/hud_route.h src/screen_grab.cpp $(PNG_SRC) $(HUD_SRC) src/map_feed.cpp \
 		src/map_feed.h $(CR_CORE) $(CR_SRC) $(CR)/src/log.cpp $(wildcard $(CR)/src/*.h $(CR)/include/cluster_render/*.h $(CR)/test/*.h)
 	mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -Isrc -I$(KIT) -I$(CR)/include -I$(CR) -I$(CR)/src -isystem $(CR)/dcsm/third_party/vsomeip/interface \
-		-o $@ test/hud_feed_test.cpp src/hud_arrows.cpp src/hud_maparrow.cpp src/hud_route.cpp src/screen_grab.cpp $(HUD_SRC) src/map_feed.cpp \
+		-o $@ test/hud_feed_test.cpp src/hud_arrows.cpp src/hud_maparrow.cpp src/hud_route.cpp src/screen_grab.cpp $(PNG_SRC) $(HUD_SRC) src/map_feed.cpp \
 		$(filter-out $(CR)/client/protocol.cpp,$(CR_CORE)) $(CR_SRC) $(CR)/src/log.cpp -lpthread
 
 # ---- target binary (in Docker) --------------------------------------------

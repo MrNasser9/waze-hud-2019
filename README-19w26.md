@@ -74,30 +74,27 @@ the centre screen.
 | Renderer host tests (Mac) | pass |
 | Renderer `cluster-render` and `cluster-render-idrive7` built for the unit (Docker, gcc 7.5) | built; RAMSES imports checked |
 | vsomeip 2 objects compiled with the unit's gcc 7.5 (`-Werror`) | compile |
-| `cluster-render-idrive7-vs2` linked | **waits for the unit's libvsomeip symbols** |
+| `cluster-render-idrive7-vs2` linked | linked against `dcsm/abi/libvsomeip.so.2.symbols` (from a 19w26 unit's 2.14.11); vtable 56/56 |
+| Centre-screen reading without `winston-grabber` | `ivi-screenshot-control` + `src/png_read.cpp`; `png_read_test`, `screen_grab_shots_test` pass |
+| Store install (Branch) | `mgu-repo.json`, tools prebuilt in `native/*/prebuilt/` |
 | Tool JavaScript tests | pass |
 | App tests | pass |
 | On the car | **not tested** |
 
 ## To do
 
-1. From the car (read-only): copy `/usr/lib/libvsomeip.so.2.14.11` and the
-   unit's libramses 19.0.7 to the Mac. Make
-   `dcsm/abi/libvsomeip.so.2.symbols` with `dcsm/tools/abi.py dump`. Check
-   that the vsomeip 2.14.16 headers' `application` vtable matches 2.14.11's,
-   and that our RAMSES imports exist in 19.0.7.
-2. Check that `winston-grabber` (the centre-screen grab the HUD card reader
-   uses) exists on 19w26.
-3. Build: `make -C native/cluster-render-vs2 target` and
-   `make -C native/waze-hud-19w26 target` (Docker, linux/amd64).
-4. Make the Store packages (release/).
-5. Test on the car only with a backup, SSH working, and a clear way to turn
-   it off.
+1. Test on the car only with a backup, SSH working, and a clear way to turn
+   it off: install from the Store (Branch `main`), start a Waze route on
+   CarPlay, check the HUD and `journalctl -u waze-hud-19w26`.
+2. Rebuild the prebuilt tools after any change to native/:
+   `make -C native/cluster-render-vs2 target`,
+   `make -C native/waze-hud-19w26 target`, then
+   `tools/stage-prebuilt.py native/cluster-render-vs2 native/waze-hud-19w26`.
 
 ## Licenses
 
 Each part keeps its own license: GPL-3.0-or-later (cluster-render,
-waze-hud), MPL-2.0 (vsomeip headers and ABI files). See `LICENSE`,
+waze-hud), MPL-2.0 (vsomeip headers and ABI files), zlib (tinf). See `LICENSE`,
 `LICENSES/`, `NOTICE` and `NOTICE-19w26`.
 
 ---

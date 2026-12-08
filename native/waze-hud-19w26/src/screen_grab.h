@@ -7,7 +7,13 @@
  * while wanted (the HUD arrows are on) and is started again 3 s after it
  * exits. Measured on the unit: 1920x720 at 2 fps costs about 2% of a core
  * (we take 4: the HUD half a second behind the card, not 1.5 s)
- * and coexists with the screencast. */
+ * and coexists with the screencast.
+ *
+ * waze-hud-19w26: 2019 software (19w26) has no winston-grabber. There the
+ * unit's ivi-screenshot-control asks the compositor for one PNG of the
+ * screen at a time (about 0.4 s each on the unit, 1920x720 RGB, written by
+ * winston as root:mgu_wayl 0660), which png_read.h turns into luma. mode
+ * "auto" takes winston-grabber where it exists, else the screenshooter. */
 #ifndef WOC_SCREEN_GRAB_H
 #define WOC_SCREEN_GRAB_H
 
@@ -24,6 +30,9 @@ namespace woc {
 
 struct ScreenGrabConfig {
     std::string grabber = "/usr/bin/winston-grabber";
+    std::string mode = "auto";   /* auto | winston | ivi (waze-hud-19w26) */
+    std::string shooter = "/usr/bin/ivi-screenshot-control";
+    std::string shot_file = "/run/waze-hud-19w26/screen.png";
     std::string screen = "center";
     std::string wayland_dir = "/run/wayland";
     std::string fifo = "/run/waze-hud-19w26/screen.fifo";
@@ -44,6 +53,8 @@ public:
 
 private:
     void run();
+    void run_shots();   /* waze-hud-19w26: ivi-screenshot-control, one PNG at a time */
+    bool shoot(std::string *why);
     bool spawn(int *fd);
     void reap(bool kill_it);
 
@@ -55,6 +66,7 @@ private:
     std::vector<uint8_t> y_;
     int64_t at_ms_ = 0;
     unsigned frames_ = 0, starts_ = 0;
+    bool shots_ = false;
 };
 
 }  // namespace woc

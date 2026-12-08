@@ -1,0 +1,221 @@
+{
+  "id": "waze-hud-19w26",
+  "kind": "tool",
+  "version": "1.2.0",
+  "license": "GPL-3.0-or-later",
+  "title": "Waze HUD (2019 software)",
+  "description": "Waze's next turn on the BMW HUD for iDrive 7 units on 2019 software (19w26, vsomeip 2): reads Waze's turn card on the centre screen and draws the arrow on the HUD through cluster-render-vs2. HUD only: CarPlay and Android Auto are never patched",
+  "requires": {
+    "mgu-deploy": "0.7.11",
+    "cluster-render-vs2": "0.9.4"
+  },
+  "uninstallable": true,
+  "mguHmi": [
+    "ID7"
+  ],
+  "activate": [
+    "node",
+    "patchd.js",
+    "activate"
+  ],
+  "deactivate": [
+    "node",
+    "patchd.js",
+    "deactivate"
+  ],
+  "files": [
+    {
+      "path": "waze-hud-19w26",
+      "from": "build/target/waze-hud-19w26",
+      "mode": "0755"
+    },
+    {
+      "path": "waze-hud-19w26.conf",
+      "from": "waze-hud-19w26.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "carplay_patch.js",
+      "from": "patch/carplay_patch.js",
+      "mode": "0644"
+    },
+    {
+      "path": "carplay_locate.js",
+      "from": "patch/carplay_locate.js",
+      "mode": "0644"
+    },
+    {
+      "path": "aapd_patch.js",
+      "from": "patch/aapd_patch.js",
+      "mode": "0644"
+    },
+    {
+      "path": "aapd_conf.js",
+      "from": "patch/aapd_conf.js",
+      "mode": "0644"
+    },
+    {
+      "path": "patchd.js",
+      "from": "patch/patchd.js",
+      "mode": "0644"
+    },
+    {
+      "path": "conflict.js",
+      "from": "patch/conflict.js",
+      "mode": "0644"
+    },
+    {
+      "path": "recovery.js",
+      "from": "patch/recovery.js",
+      "mode": "0644"
+    },
+    {
+      "path": "remount_lock.js",
+      "from": "patch/remount_lock.js",
+      "mode": "0644"
+    },
+    {
+      "path": "recmgr_list.js",
+      "from": "patch/recmgr_list.js",
+      "mode": "0644"
+    },
+    {
+      "path": "shutdown_mark.sh",
+      "from": "patch/shutdown_mark.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "woc-patch.sh",
+      "from": "patch/woc-patch.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "dlt_capture.js",
+      "from": "patch/dlt_capture.js",
+      "mode": "0644"
+    },
+    {
+      "path": "journal_keep.js",
+      "from": "patch/journal_keep.js",
+      "mode": "0644"
+    },
+    {
+      "path": "logs.js",
+      "from": "patch/logs.js",
+      "mode": "0644"
+    },
+    {
+      "path": "logs_fw.js",
+      "from": "patch/logs_fw.js",
+      "mode": "0644"
+    },
+    {
+      "path": "group_dir.js",
+      "from": "patch/group_dir.js",
+      "mode": "0644"
+    },
+    {
+      "path": "collect-logs.sh",
+      "from": "tools/collect-logs.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "hudguide.js",
+      "from": "patch/hudguide.js",
+      "mode": "0644"
+    },
+    {
+      "path": "speedd.js",
+      "from": "patch/speedd.js",
+      "mode": "0644"
+    },
+    {
+      "path": "pmg_schema.js",
+      "from": "patch/pmg_schema.js",
+      "mode": "0644"
+    },
+    {
+      "path": "LICENSE",
+      "from": "LICENSE",
+      "mode": "0644"
+    }
+  ],
+  "units": [
+    {
+      "name": "waze-hud-19w26.socket",
+      "from": "systemd/waze-hud-19w26.socket"
+    },
+    {
+      "name": "waze-hud-19w26.service",
+      "from": "systemd/waze-hud-19w26.service"
+    },
+    {
+      "name": "waze-hud-19w26-patchd.service",
+      "from": "systemd/waze-hud-19w26-patchd.service"
+    },
+    {
+      "name": "waze-hud-19w26-journal.service",
+      "from": "systemd/waze-hud-19w26-journal.service"
+    },
+    {
+      "name": "waze-hud-19w26-journal.timer",
+      "from": "systemd/waze-hud-19w26-journal.timer"
+    },
+    {
+      "name": "waze-hud-19w26-logs.socket",
+      "from": "systemd/waze-hud-19w26-logs.socket"
+    },
+    {
+      "name": "waze-hud-19w26-logs.service",
+      "from": "systemd/waze-hud-19w26-logs.service"
+    },
+    {
+      "name": "waze-hud-19w26-logs-fw.service",
+      "from": "systemd/waze-hud-19w26-logs-fw.service"
+    },
+    {
+      "name": "waze-hud-19w26-speedd.service",
+      "from": "systemd/waze-hud-19w26-speedd.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "waze-hud-19w26.socket",
+      "target": "sockets.target"
+    },
+    {
+      "unit": "waze-hud-19w26.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "waze-hud-19w26-patchd.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "waze-hud-19w26-journal.timer",
+      "target": "timers.target"
+    },
+    {
+      "unit": "waze-hud-19w26-logs.socket",
+      "target": "sockets.target"
+    },
+    {
+      "unit": "waze-hud-19w26-speedd.service",
+      "target": "multi-user.target"
+    }
+  ],
+  "recmgr": [
+    "waze-hud-19w26",
+    "waze-hud-19w26-patchd",
+    "waze-hud-19w26-journal",
+    "waze-hud-19w26-logs",
+    "waze-hud-19w26-logs-fw",
+    "waze-hud-19w26-speedd"
+  ],
+  "restart": [
+    "waze-hud-19w26.service",
+    "waze-hud-19w26-patchd.service",
+    "waze-hud-19w26-journal.service",
+    "waze-hud-19w26-speedd.service"
+  ]
+}

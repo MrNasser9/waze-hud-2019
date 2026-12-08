@@ -31,7 +31,17 @@ version 3. Modified on 2026-12-08:
   (patch/test/hud_only_test.js replaces conflict_test.js; recovery_test.js
   and units_test.js updated). The Makefile builds against
   deps/cluster-render-0.3.7.
+- native/waze-hud-19w26/src/screen_grab.cpp, src/screen_grab.h, src/main.cpp,
+  waze-hud-19w26.conf, systemd/waze-hud-19w26.service, Makefile: on units
+  without winston-grabber the centre screen is read from
+  ivi-screenshot-control's PNG (hud_grab_mode = auto|winston|ivi).
 
 Added: README-19w26.md, NOTICE-19w26, deps/cluster-render-0.3.7 (a copy
 from waze-hud), and native/cluster-render-vs2/dcsm/third_party/vsomeip2
-(COVESA vsomeip 2.14.16 interface headers, MPL-2.0, with their LICENSE).
+(COVESA vsomeip 2.14.16 interface headers, MPL-2.0, with their LICENSE),
+native/cluster-render-vs2/dcsm/abi/libvsomeip.so.2.symbols (the exported
+symbol names of a 19w26 unit's vsomeip 2.14.11, MPL-2.0),
+native/waze-hud-19w26/src/png_read.cpp, png_read.h and tests,
+native/waze-hud-19w26/src/third_party/tinf (tinf 1.2.1 by Joergen Ibsen,
+zlib license, .c files renamed .cpp), tools/stage-prebuilt.py, mgu-repo.json,
+and native/*/prebuilt (built from this source).
