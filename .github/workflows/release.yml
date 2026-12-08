@@ -5,9 +5,9 @@
 # v* tag, or run it by hand with the component ids to publish (empty: all).
 name: Release
 
+# waze-hud-19w26: by hand only. A tag never publishes: nothing reaches the
+# Store's catalog until it has been tested on a car.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       components:
