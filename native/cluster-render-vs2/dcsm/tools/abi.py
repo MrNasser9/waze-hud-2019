@@ -61,7 +61,7 @@ def cmd_dump(lib):
     digest = hashlib.sha256(open(lib, 'rb').read()).hexdigest()
     print('# SPDX-License-Identifier: MPL-2.0')
     print('# Copyright (C) 2026 Robert Nisipeanu')
-    print('# Exported symbols of the head unit\'s /usr/lib/libvsomeip3.so.3.1.34')
+    print('# Exported symbols of the head unit\'s %s' % ('/usr/lib/' + lib.rsplit('/', 1)[-1]))
     print('# (sha256 %s):' % digest)
     print('# vsomeip (https://github.com/COVESA/vsomeip), COVESA, MPL-2.0.')
     print('# Regenerate: tools/abi.py dump <lib>')
@@ -95,7 +95,8 @@ def cmd_vtable(lib, header):
         p = line.split()
         if len(p) >= 8 and p[0].endswith(':') and p[6] != 'UND' and p[0] != 'Num:':
             by_addr.setdefault(int(p[1], 16), p[7].split('@')[0])
-            if p[7] == '_ZTVN10vsomeip_v316application_implE':
+            # vsomeip 3 (vsomeip_v3::) or, for waze-hud-19w26, vsomeip 2 (vsomeip::)
+            if p[7] in ('_ZTVN10vsomeip_v316application_implE', '_ZTVN7vsomeip16application_implE'):
                 vtable = int(p[1], 16)
     if vtable is None:
         sys.exit('no application_impl vtable in %s' % lib)
@@ -141,8 +142,8 @@ def cmd_check(binary, symbols):
     for name, _, _, defined, version in dyn_symbols(binary):
         if not defined:
             undef.add(name)
-        if not defined and 'vsomeip_v3' in name and name not in unit:
-            problems.append('imports %s, which the unit\'s libvsomeip3 does not export' % name)
+        if not defined and ('vsomeip_v3' in name or '7vsomeip' in name) and name not in unit:
+            problems.append('imports %s, which the unit\'s libvsomeip does not export' % name)
         m = re.match(r'(GLIBC|GLIBCXX|CXXABI)_([0-9.]+)$', version)
         if m and version_tuple(m.group(2)) > MAX_VERSION[m.group(1)]:
             problems.append('%s needs %s' % (name, version))
