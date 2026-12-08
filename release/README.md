@@ -37,8 +37,8 @@ publishes it).
 
 | Entry | Fields |
 |---|---|
-| `jap-waze-on-cluster` (tool) | `requires: {"mgu-deploy": "0.7.11", "cluster-render": …}`, `uninstallable`, `mguHmi: ["ID7"]` (`native/jap-waze-on-cluster/component.json`) |
-| `jap_waze_cluster` (app) | `build: "unit"`, `requires: {"jap-waze-on-cluster": …}`, `uninstallable`, `mguHmi: ["ID7"]` (`apps/jap_waze_cluster/release.json`) |
+| `waze-hud-19w26` (tool) | `requires: {"mgu-deploy": "0.7.11", "cluster-render": …}`, `uninstallable`, `mguHmi: ["ID7"]` (`native/waze-hud-19w26/component.json`) |
+| `waze_hud_19w26` (app) | `build: "unit"`, `requires: {"waze-hud-19w26": …}`, `uninstallable`, `mguHmi: ["ID7"]` (`apps/waze_hud_19w26/release.json`) |
 
 The catalog is not signed: the Store fetches it over HTTPS and checks each
 artifact's size and sha256 against it.

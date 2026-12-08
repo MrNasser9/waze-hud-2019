@@ -6,3 +6,7 @@ native/*/build/
 *.tgz
 release/out/
 release/published/
+
+# crash dumps from builds under emulation
+core
+core.*

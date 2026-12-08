@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "waze_hud_19w26",
+  "version": "1.0.2",
+  "tree": "waze_hud_19w26@1.0.2",
+  "modules": [
+    "src/waze_hud_19w26.js",
+    "src/waze_cluster_control.js",
+    "src/logs_control.js",
+    "src/qr.js",
+    "src/qrcodegen.js"
+  ],
+  "sdk": [
+    "oap-sdk/src/core/OnlineApp.js",
+    "oap-sdk/src/logging/logging"
+  ]
+}

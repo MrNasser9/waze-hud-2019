@@ -10,15 +10,28 @@ license headers.
 This is the prominent notice required by section 5(a) of the GNU GPL
 version 3. Modified on 2026-12-08:
 
-- native/cluster-render/dcsm/dcsm_client.cpp, dcsm/dcsm_client.h,
+- native/cluster-render-vs2/dcsm/dcsm_client.cpp, dcsm/dcsm_client.h,
   src/dcsm2_link.h: a vsomeip 2.14 build (CRS_VSOMEIP2).
-- native/cluster-render/src/head_unit.cpp, src/head_unit.h, src/launch.cpp:
+- native/cluster-render-vs2/src/head_unit.cpp, src/head_unit.h, src/launch.cpp:
   start cluster-render-idrive7-vs2 on iDrive 7 units with vsomeip 2 only.
-- native/cluster-render/Makefile: the cluster-render-idrive7-vs2 target.
-- native/cluster-render/test/head_unit_test.cpp: tests for the above.
-- native/jap-waze-on-cluster/Makefile: builds against
-  native/cluster-render-0.3.7.
+- native/cluster-render-vs2/Makefile: the cluster-render-idrive7-vs2 target.
+- native/cluster-render-vs2/test/head_unit_test.cpp: tests for the above.
+- native/cluster-render renamed to native/cluster-render-vs2; on-unit names changed to cluster-render-vs2
+  (systemd units, /var/opt, /dev/shm and /run paths, component.json,
+  RuntimeDirectory); component.json for ID7 with the vs2 binary.
+- native/jap-waze-on-cluster renamed to native/waze-hud-19w26, and
+  apps/jap_waze_cluster to apps/waze_hud_19w26. Ids, units and on-unit
+  names changed (waze-hud-19w26, waze_hud_19w26, *.w19-*), and the app has
+  new RHMI UUIDs and the title "Waze HUD 2019".
+- HUD only: patch/patchd.js (HUD_ONLY: carplay and aapd never patched),
+  patch/conflict.js (never blocked), component.json (no boot recovery,
+  capture or hudguide units, no carplay or var-opt-ro drop-ins),
+  waze-hud-19w26.conf (hud_backend = image), systemd units (no condition on
+  the other tool), the app's release.json, and the tests
+  (patch/test/hud_only_test.js replaces conflict_test.js; recovery_test.js
+  and units_test.js updated). The Makefile builds against
+  deps/cluster-render-0.3.7.
 
-Added: README-19w26.md, NOTICE-19w26, native/cluster-render-0.3.7 (a copy
-from waze-hud), and native/cluster-render/dcsm/third_party/vsomeip2
+Added: README-19w26.md, NOTICE-19w26, deps/cluster-render-0.3.7 (a copy
+from waze-hud), and native/cluster-render-vs2/dcsm/third_party/vsomeip2
 (COVESA vsomeip 2.14.16 interface headers, MPL-2.0, with their LICENSE).

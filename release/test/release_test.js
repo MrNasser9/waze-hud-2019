@@ -12,7 +12,7 @@
  * `requires` or `mguHmi` is refused; the build tree takes each submodule at
  * the commit HEAD records, and refuses one its checkout lacks; and this
  * repository's Waze chain is
- * declared: the app (for iDrive 7) requires jap-waze-on-cluster, which requires
+ * declared: the app (for iDrive 7) requires waze-hud-19w26, which requires
  * cluster-render and a deploy tool that runs install hooks, and has both
  * hooks; the app, the tool and the renderer are removable.
  *
@@ -144,43 +144,37 @@ test('the build tree holds a submodule at its recorded commit; one its checkout 
     assert.throws(() => exportHead(main), /git archive 1{40} in third_party\/lib failed/);
 });
 
-test('the Waze chain: app -> jap-waze-on-cluster -> robertnisipeanu\'s cluster-render and a hook-running deploy tool', () => {
+test('the Waze chain: app -> waze-hud-19w26 -> cluster-render-vs2 and a hook-running deploy tool (HUD only, 19w26)', () => {
     const all = components();
     const byId = (id) => all.find((c) => c.id === id);
-    const app = byId('jap_waze_cluster');
-    const tool = byId('jap-waze-on-cluster');
-    assert.ok(app && tool, 'the app and the tool are releasable');
-    assert.ok(!byId('cluster-render'), 'cluster-render is built against, never released from here (release/repo.json)');
-    const renderer = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'cluster-render', 'component.json'), 'utf8'));
+    const app = byId('waze_hud_19w26');
+    const tool = byId('waze-hud-19w26');
+    const renderer = byId('cluster-render-vs2');
+    assert.ok(app && tool && renderer, 'the app, the tool and the renderer are releasable from here');
+    assert.ok(!byId('cluster-render'), 'the cluster-render 0.3.7 copy is built against, never released (release/repo.json)');
     assert.deepStrictEqual(app.mguHmi, ['ID7']);
-    assert.deepStrictEqual(Object.keys(app.requires), ['jap-waze-on-cluster']);
-    assert.ok(catalog.compareVersions(tool.version, app.requires['jap-waze-on-cluster']) >= 0,
+    assert.deepStrictEqual(Object.keys(app.requires), ['waze-hud-19w26']);
+    assert.ok(catalog.compareVersions(tool.version, app.requires['waze-hud-19w26']) >= 0,
         'the tool meets the app\'s requirement');
-    assert.deepStrictEqual(Object.keys(tool.requires), ['mgu-deploy', 'cluster-render'], 'the deploy tool installs first');
-    assert.strictEqual(tool.requires['mgu-deploy'], '0.7.11', 'hooks, and recmgr and crashNames names on the lists');
-    assert.ok(catalog.compareVersions(renderer.version, tool.requires['cluster-render']) >= 0,
-        'the renderer this tool is built against meets the tool\'s minimum');
+    assert.deepStrictEqual(Object.keys(tool.requires), ['mgu-deploy', 'cluster-render-vs2'], 'the deploy tool installs first');
+    assert.strictEqual(tool.requires['mgu-deploy'], '0.7.11', 'hooks, and recmgr names on the lists');
+    assert.ok(catalog.compareVersions(renderer.version, tool.requires['cluster-render-vs2']) >= 0,
+        'the renderer meets the tool\'s minimum');
     assert.deepStrictEqual(renderer.requires, { 'mgu-deploy': '0.4.0' });
     assert.deepStrictEqual(tool.mguHmi, ['ID7']);
-    const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'jap-waze-on-cluster', 'component.json'), 'utf8'));
+    assert.deepStrictEqual(renderer.mguHmi, ['ID7'], 'the vs2 renderer is for iDrive 7 only');
+    const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'waze-hud-19w26', 'component.json'), 'utf8'));
     assert.deepStrictEqual(c.activate, ['node', 'patchd.js', 'activate']);
     assert.deepStrictEqual(c.deactivate, ['node', 'patchd.js', 'deactivate']);
     assert.ok(c.files.some((f) => f.path === 'patchd.js'), 'the hook ships');
-    // recmgr: a CarPlay crash and the boot step's timeout do not reboot the unit;
-    // neither is started or restarted by the deploy tool
-    assert.ok(c.recmgr.includes('carplay') && c.recmgr.includes('jap-waze-on-cluster-boot'));
-    assert.ok(!c.restart.some((u) => /^(carplay|jap-waze-on-cluster-boot)\.service$/.test(u)));
-    // the shutdown record's drop-in and carplay's, removed with the tool;
-    // patchd restarts carplay only once systemd loaded the latter where the
-    // deploy tool writes it
-    assert.deepStrictEqual(c.dropins.map((d) => [d.unit, d.name]),
-        [['var-opt-ro.service', '50-jap-waze-on-cluster.conf'], ['carplay.service', '50-jap-waze-on-cluster.conf']]);
-    const woc = path.join(__dirname, '..', '..', 'native', 'jap-waze-on-cluster');
-    c.dropins.forEach((d) => assert.ok(fs.existsSync(path.join(woc, d.from)), d.from));
-    assert.ok(/^SuccessExitStatus=SIGKILL$/m.test(fs.readFileSync(path.join(woc, c.dropins[1].from), 'utf8')));
-    assert.ok(fs.readFileSync(path.join(woc, 'patch', 'patchd.js'), 'utf8')
-        .includes(`'/etc/systemd/system/${c.dropins[1].unit}.d/${c.dropins[1].name}'`));
-    assert.deepStrictEqual(renderer.mguHmi, ['ID7', 'ID8'], 'the renderer serves iDrive 8 too');
+    // HUD only: carplay and aapd are left as they ship
+    assert.ok(!c.recmgr.includes('carplay') && !c.recmgr.includes('aapd'));
+    assert.ok(!(c.dropins || []).length, 'no drop-in on carplay.service or var-opt-ro.service');
+    const woc = path.join(__dirname, '..', '..', 'native', 'waze-hud-19w26');
+    assert.ok(/^var HUD_ONLY = true;$/m.test(fs.readFileSync(path.join(woc, 'patch', 'patchd.js'), 'utf8')));
+    const r = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'cluster-render-vs2', 'component.json'), 'utf8'));
+    assert.ok(r.files.some((f) => f.path === 'cluster-render-idrive7-vs2'), 'the vsomeip 2 service ships');
+    assert.deepStrictEqual(r.units.map((u) => u.name), ['cluster-render-vs2.socket', 'cluster-render-vs2.service']);
     // the Store removes the app, then the tool, then the renderer
     assert.strictEqual(app.uninstallable, true);
     assert.strictEqual(tool.uninstallable, true);

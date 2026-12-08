@@ -1,0 +1,1 @@
+{"build": "node tools/build.js", "requires": {"waze-hud-19w26": "1.2.0"}, "uninstallable": true, "mguHmi": ["ID7"]}
