@@ -30,7 +30,8 @@ PYTHON  ?= python3
 BUILD   ?= build
 JOBS    ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)   # parallel compiles
 
-CR      ?= ../cluster-render
+# waze-hud-19w26: the copy upstream builds against; the service itself is ../cluster-render
+CR      ?= ../cluster-render-0.3.7
 KIT      = $(CR)/kit
 # the unit's toolchain ABI: the shared renderer's build image, by the same tag
 IMAGE   := cluster-render-build:$(shell cksum < $(CR)/docker/Dockerfile | cut -d' ' -f1)

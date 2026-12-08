@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Robert Nisipeanu
 // Client for the KOMBI's display-slot manager, de.bmw.infotainment.dcsm.Dcsm2
 // (SOME/IP service 0xB05F, instance 1, interface version 1.0), on the head
-// unit's libvsomeip3. Protocol and evidence: DCSM.md.
+// unit's libvsomeip3, or with CRS_VSOMEIP2 on its libvsomeip 2.14 (19w26).
+// Protocol and evidence: DCSM.md.
 #pragma once
 
 #include <atomic>

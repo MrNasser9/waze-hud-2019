@@ -35,9 +35,12 @@ int start(const cld::Config &cfg, char **argv)
         sleep(5);
         gen = unit_generation();
     }
-    /* Both services load the unit's libvsomeip3 (head_unit.h). */
+    /* Both services load the unit's libvsomeip3 (head_unit.h). On iDrive 7
+     * software without it but with vsomeip 2 (19w26), waze-hud-19w26 starts
+     * cluster-render-idrive7-vs2, the same service built on vsomeip 2.14. */
     const std::string why = cld::head_unit_vsomeip3_refused();
-    if (!why.empty())
+    const bool vs2 = !why.empty() && gen == 7 && cld::head_unit_has_vsomeip2();
+    if (!why.empty() && !vs2)
         return serve_refused(cfg, why);
     char self[PATH_MAX];
     const ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
@@ -47,8 +50,8 @@ int start(const cld::Config &cfg, char **argv)
     }
     self[n] = 0;
     std::string path(self);
-    path = path.substr(0, path.rfind('/') + 1) + (gen == 8 ? "cluster-render-idrive8" : "cluster-render-idrive7");
-    log_info("iDrive %d%s: %s", gen, g == "auto" ? "" : " (generation set)", path.c_str());
+    path = path.substr(0, path.rfind('/') + 1) + (gen == 8 ? "cluster-render-idrive8" : vs2 ? "cluster-render-idrive7-vs2" : "cluster-render-idrive7");
+    log_info("iDrive %d%s%s: %s", gen, g == "auto" ? "" : " (generation set)", vs2 ? ", vsomeip 2" : "", path.c_str());
     argv[0] = &path[0];
     execv(path.c_str(), argv);
     log_error("%s: %s", path.c_str(), strerror(errno));

@@ -66,4 +66,11 @@ std::string head_unit_vsomeip3_refused()
     return vsomeip3 ? "" : kNoVsomeip3;
 }
 
+bool head_unit_has_vsomeip2()
+{
+    const char *lib = std::getenv("WOC_VSOMEIP2");
+    return lib && *lib ? access(lib, F_OK) == 0
+                       : access("/usr/lib/libvsomeip.so.2", F_OK) == 0 || access("/lib/libvsomeip.so.2", F_OK) == 0;
+}
+
 }  // namespace cld

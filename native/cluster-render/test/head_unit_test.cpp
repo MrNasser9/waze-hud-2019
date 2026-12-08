@@ -68,6 +68,12 @@ int main(int argc, char **argv)
     ok("HIGH without libvsomeip3: the hwvariant= rule alone runs it", rule.empty(), rule);
     ok("without libvsomeip3: the services refused",
        old_sw == "head unit: software without vsomeip 3 is not supported (no libvsomeip3.so.3)", old_sw);
+    const std::string lib2 = std::string(tmpl) + "/libvsomeip.so.2";
+    setenv("WOC_VSOMEIP2", lib2.c_str(), 1);
+    ok("without libvsomeip.so.2: no vsomeip 2 service", !cld::head_unit_has_vsomeip2(), "found");
+    std::ofstream(lib2).flush();
+    ok("with libvsomeip.so.2: the vsomeip 2 service starts", cld::head_unit_has_vsomeip2(), "not found");
+    unlink(lib2.c_str());
     std::ofstream(cmdline) << "console=ttyS0 quiet\n";
     const std::string none = cld::head_unit_refused();
     ok("WOC_CMDLINE without hwvariant=: refused", none == "head unit: unknown variant is not supported (no hwvariant= on the kernel command line)", none);

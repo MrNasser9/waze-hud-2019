@@ -1,3 +1,5 @@
+> **waze-hud-19w26:** this fork targets iDrive 7 units on 2019 software (vsomeip 2). See [README-19w26.md](README-19w26.md).
+
 # waze-hud
 
 Waze on a BMW's instrument cluster and its head-up display, for the iDrive 7

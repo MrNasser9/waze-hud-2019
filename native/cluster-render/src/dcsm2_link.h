@@ -19,7 +19,12 @@
 #include "dcsm2_port.h"
 
 namespace dcsm { class Client; }
+#if CRS_VSOMEIP2
+namespace vsomeip { class application; }    /* vsomeip 2.14: no versioned namespace */
+namespace vsomeip_v3 = vsomeip;
+#else
 namespace vsomeip_v3 { class application; }
+#endif
 
 namespace crs {
 

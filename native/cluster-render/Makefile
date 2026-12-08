@@ -269,7 +269,7 @@ target:
 		make -s -j$(JOBS) BUILD=$(BUILD) target-in-docker
 
 target-in-docker: $(T)/cluster-render $(T)/cluster-render-idrive7 $(T)/cluster-render-idrive8 \
-	$(T)/libcluster_render_client.a
+	$(T)/cluster-render-idrive7-vs2 $(T)/libcluster_render_client.a
 
 $(T)/stub/$(RAMSES_SONAME): abi/libramses19.symbols
 	mkdir -p $(@D)
@@ -288,6 +288,18 @@ $(T)/stub/libvsomeip3.so.3: dcsm/abi/libvsomeip3.so.3.symbols
 
 STUBS = $(T)/stub/$(RAMSES_SONAME) $(T)/stub/libvsomeip3.so.3
 
+# waze-hud-19w26: iDrive 7 software without vsomeip 3 (19w26) ships
+# libvsomeip.so.2.14.11. Its symbols file comes from the unit's own library
+# (dcsm/tools/abi.py dump /usr/lib/libvsomeip.so.2.14.11, a copy read off the
+# car): the stub and the import check use it, as for vsomeip 3.
+VS2_SYMBOLS = dcsm/abi/libvsomeip.so.2.symbols
+$(T)/stub/libvsomeip.so.2: $(VS2_SYMBOLS)
+	mkdir -p $(@D)
+	$(PYTHON) dcsm/tools/abi.py stub $< $(@D)/vsomeip2_stub.S
+	g++ -shared -nostdlib -Wl,-soname,libvsomeip.so.2 -o $@ $(@D)/vsomeip2_stub.S
+
+STUBS_VS2 = $(T)/stub/$(RAMSES_SONAME) $(T)/stub/libvsomeip.so.2
+
 # Shared sources compile once into $(T)/shared; per-binary sources compile in
 # their own folders with their header dependencies (-MD: -isystem RAMSES and
 # vsomeip headers too).
@@ -297,6 +309,8 @@ SHARED_FLAGS  = $(TARGET_BIN_FLAGS) $(HOSTINC) -pthread
 LAUNCH_FLAGS  = $(TARGET_BIN_FLAGS) $(HOSTINC) -pthread
 IDRIVE7_FLAGS = $(TARGET_BIN_FLAGS) $(CPPFLAGS) -pthread
 IDRIVE8_FLAGS = $(TARGET_BIN_FLAGS) $(CPPFLAGS27) -pthread
+IDRIVE7VS2_FLAGS = $(TARGET_BIN_FLAGS) -DCRS_VSOMEIP2=1 -Ikit -Iinclude -I. -Isrc \
+                   -isystem dcsm/third_party/vsomeip2/interface -Iabi/include -pthread
 LD_UNIT       = -Wl,--dynamic-linker=/lib/ld-linux-x86-64.so.2 -Wl,--gc-sections -Wl,--as-needed
 
 $(T)/shared/kit/%.o: kit/%.cpp
@@ -366,6 +380,29 @@ $(T)/cluster-render-idrive7: $(SHARED_OBJ) $(addprefix $(T)/idrive7/,$(UNIT_SRC:
 	strip $@
 	$(PYTHON) tools/ramses_abi.py check-imports $@ abi/libramses19.symbols
 	$(PYTHON) dcsm/tools/abi.py check $@ dcsm/abi/libvsomeip3.so.3.symbols
+
+# waze-hud-19w26: the iDrive 7 service on vsomeip 2.14 (launch.cpp starts it
+# where the unit has libvsomeip.so.2 and no libvsomeip3.so.3).
+$(T)/idrive7vs2/src/refused.o: src/refused.cpp component.json
+	@mkdir -p $(@D)
+	g++ $(IDRIVE7VS2_FLAGS) -DCR_VERSION='"$(VERSION)"' -MD -MP -c -o $@ $<
+
+$(T)/idrive7vs2/src/main.o: src/main.cpp component.json
+	@mkdir -p $(@D)
+	g++ $(IDRIVE7VS2_FLAGS) -DCR_VERSION='"$(VERSION)"' -MD -MP -c -o $@ $<
+
+$(T)/idrive7vs2/%.o: %.cpp
+	@mkdir -p $(@D)
+	g++ $(IDRIVE7VS2_FLAGS) -MD -MP -c -o $@ $<
+
+-include $(wildcard $(T)/idrive7vs2/*/*.d)
+
+$(T)/cluster-render-idrive7-vs2: $(SHARED_OBJ) $(addprefix $(T)/idrive7vs2/,$(UNIT_SRC:.cpp=.o)) $(STUBS_VS2) \
+		src/ramses_dlt.list
+	g++ $(IDRIVE7VS2_FLAGS) $(LD_UNIT) -Wl,--dynamic-list=src/ramses_dlt.list -o $@ $(filter-out %.list,$^) -ldl
+	strip $@
+	$(PYTHON) tools/ramses_abi.py check-imports $@ abi/libramses19.symbols
+	$(PYTHON) dcsm/tools/abi.py check $@ $(VS2_SYMBOLS)
 
 $(T)/cluster-render-idrive8: $(SHARED_OBJ) $(addprefix $(T)/idrive8/,$(UNIT8_SRC:.cpp=.o)) \
 		$(T)/stub/$(RAMSES27_SONAME)

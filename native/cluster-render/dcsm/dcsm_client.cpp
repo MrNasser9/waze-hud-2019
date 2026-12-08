@@ -154,9 +154,17 @@ void Client::start() {
         [this](vsomeip::service_t, vsomeip::instance_t, bool a) { onAvailable(a); }, kMajor,
         vsomeip::ANY_MINOR);
     for (vsomeip::event_t e : {kFetchStatusChange, kMapStatusChange, kSlotStatusChange}) {
+#if CRS_VSOMEIP2
+        // vsomeip 2.14 (iDrive 7 software before vsomeip 3, e.g. 19w26): no
+        // event type or reliability here; false = a plain event, not a field.
+        // Reliability comes from the unit's /etc/vsomeip, as for the HMI.
+        app_->request_event(kService, kInstance, e, std::set<vsomeip::eventgroup_t>{kEventgroup},
+                            false);
+#else
         app_->request_event(kService, kInstance, e, std::set<vsomeip::eventgroup_t>{kEventgroup},
                             vsomeip::event_type_e::ET_EVENT,
                             vsomeip::reliability_type_e::RT_RELIABLE);
+#endif
     }
     // Selective: refusals are reported too, not only acceptances.
     for (vsomeip::event_t e :
@@ -165,7 +173,7 @@ void Client::start() {
             kService, kInstance, kEventgroup, e,
             [this](vsomeip::service_t, vsomeip::instance_t, vsomeip::eventgroup_t,
                    vsomeip::event_t event, uint16_t code) {
-                if (onSubscription) onSubscription(event, code);
+                if (running_ && onSubscription) onSubscription(event, code);
             },
             true);
     }
@@ -178,9 +186,13 @@ void Client::stop() {
     if (!running_.exchange(false)) return;
     heartbeat_.join();
     app_->unsubscribe(kService, kInstance, kEventgroup);
+#if !CRS_VSOMEIP2
+    // vsomeip 2.14 has no unregister_subscription_status_handler; its
+    // handlers go with the application, which Dcsm2Link stops after this.
     for (vsomeip::event_t e :
          {kFetchStatusChange, kMapStatusChange, kSlotStatusChange, vsomeip::ANY_EVENT})
         app_->unregister_subscription_status_handler(kService, kInstance, kEventgroup, e);
+#endif
     app_->release_service(kService, kInstance);
     app_->unregister_availability_handler(kService, kInstance, kMajor, vsomeip::ANY_MINOR);
     app_->unregister_message_handler(kService, kInstance, vsomeip::ANY_METHOD);

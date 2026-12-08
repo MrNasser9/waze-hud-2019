@@ -1,0 +1,24 @@
+waze-hud-19w26 (2026-12)
+
+This is a modified version of waze-hud (https://github.com/JustAnotherPU/waze-hud,
+commit f2b9c933227c1b84aa0d81eb260751883b98c413) and of cluster-render 0.9.4
+from idrive-apps (https://github.com/robertnisipeanu/idrive-apps, commit
+53923db9848ac16345c410f91a8cb46e08c05d36), licensed under the GNU General
+Public License version 3 or later. Files keep their original copyright and
+license headers.
+
+This is the prominent notice required by section 5(a) of the GNU GPL
+version 3. Modified on 2026-12-08:
+
+- native/cluster-render/dcsm/dcsm_client.cpp, dcsm/dcsm_client.h,
+  src/dcsm2_link.h: a vsomeip 2.14 build (CRS_VSOMEIP2).
+- native/cluster-render/src/head_unit.cpp, src/head_unit.h, src/launch.cpp:
+  start cluster-render-idrive7-vs2 on iDrive 7 units with vsomeip 2 only.
+- native/cluster-render/Makefile: the cluster-render-idrive7-vs2 target.
+- native/cluster-render/test/head_unit_test.cpp: tests for the above.
+- native/jap-waze-on-cluster/Makefile: builds against
+  native/cluster-render-0.3.7.
+
+Added: README-19w26.md, NOTICE-19w26, native/cluster-render-0.3.7 (a copy
+from waze-hud), and native/cluster-render/dcsm/third_party/vsomeip2
+(COVESA vsomeip 2.14.16 interface headers, MPL-2.0, with their LICENSE).

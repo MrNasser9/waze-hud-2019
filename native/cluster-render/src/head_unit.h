@@ -31,6 +31,11 @@ std::string head_unit_refused();
  * it has libvsomeip3.so.3. */
 std::string head_unit_vsomeip3_refused();
 
+/* waze-hud-19w26: true when the unit has vsomeip 2 (libvsomeip.so.2, as
+ * 19w26 software ships 2.14), where cluster-render-idrive7-vs2 runs instead
+ * of refusing. WOC_VSOMEIP2 names the file to look for (tests). */
+bool head_unit_has_vsomeip2();
+
 /* The rule on the command line's text; null: unreadable. */
 std::string head_unit_rule(const std::string *cmdline);
 
