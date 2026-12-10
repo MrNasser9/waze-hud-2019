@@ -282,6 +282,14 @@ int serve(const Config &cfg)
         log_error("hud_grab_mode must be auto, winston or ivi");
         return 1;
     }
+    /* waze-hud-19w26: 2019 software's CarPlay has no cluster stream, so the
+     * arrows cannot wait for it: they follow Waze's card on the centre
+     * screen alone (no card there: no arrow). */
+    const bool hud_no_stream = cfg.num("hud_without_stream") == 1;
+    if (hud_no_stream && hc.reader != "card") {
+        log_error("hud_without_stream = 1 needs hud_reader = card");
+        return 1;
+    }
     if (hc.reader == "card" && !hc.card) {
         log_error("hud_reader = card needs hud_card = 1");
         return 1;
@@ -373,6 +381,10 @@ int serve(const Config &cfg)
     }
 
     std::vector<uint8_t> frame;
+    /* without a stream the readers get a black map frame */
+    const std::vector<uint8_t> no_map(hud_no_stream ? (size_t)vc.tex_width * vc.tex_height : 0, 0);
+    if (hud_no_stream)
+        log_info("hud: arrows from the centre screen's Waze card, without CarPlay's cluster stream");
     StatusLog status_log;
     int64_t last_status_write = 0;
     uint32_t errs_logged = 0;
@@ -411,6 +423,8 @@ int serve(const Config &cfg)
                 changed_ms = now;
             if (send_gate.send(now, changed, feed.visible(), feed.needs_frame()))
                 feed.offer(&frame, id, now);
+        } else if (hud_no_stream) {
+            hud.sample(no_map.data(), vc.tex_width, vc.tex_height, now);   /* paced by hud_sample_ms */
         }
         if (now - alt_read_ms >= 1000) {
             const AltScreen::State s = cfg.num("alt_screen_port") ? alt.read() : AltScreen::Unknown;
@@ -428,9 +442,10 @@ int serve(const Config &cfg)
         feed.poll(now);
         /* Arrows only while Waze's stream is live and the map is on the map
          * target: the HUD shares its scene id with the panel. */
-        hud.set_stream(live && !producer.frozen(now), now);
-        hud.set_active(server.hud_mode() == "arrows" && feed.target() == "map" && live && !producer.frozen(now) &&
-                       producer.picture(now) == Picture::Shown, now);
+        hud.set_stream(hud_no_stream || (live && !producer.frozen(now)), now);
+        hud.set_active(server.hud_mode() == "arrows" &&
+                           (hud_no_stream || (feed.target() == "map" && live && !producer.frozen(now) &&
+                                              producer.picture(now) == Picture::Shown)), now);
         hb->poll(now);
         producer.retry_sources(now);
         const FeedStatus fs = feed.status(producer.decode_status(), producer.stream_reason());
@@ -619,6 +634,7 @@ void define_keys(Config *cfg)
     cfg->define("hud_rect", "240x160+280+160");
     cfg->define("hud_reader", "card");
     cfg->define("hud_card", "1");
+    cfg->define("hud_without_stream", "1");   /* waze-hud-19w26: 19w26 has no cluster stream */
     cfg->define("hud_grab_mode", "auto");   /* waze-hud-19w26: auto | winston | ivi */
     cfg->define("hud_card_icon_rect", "85x90+150+26");
     cfg->define("hud_card_dist_rect", "320x60+236+40");

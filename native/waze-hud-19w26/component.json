@@ -1,7 +1,7 @@
 {
   "id": "waze-hud-19w26",
   "kind": "tool",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "license": "GPL-3.0-or-later",
   "title": "Waze HUD (2019 software)",
   "description": "Waze's next turn on the BMW HUD for iDrive 7 units on 2019 software (19w26, vsomeip 2): reads Waze's turn card on the centre screen and draws the arrow on the HUD through cluster-render-vs2. HUD only: CarPlay and Android Auto are never patched",

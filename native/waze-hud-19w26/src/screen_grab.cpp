@@ -296,7 +296,8 @@ void ScreenGrab::run_shots()
     if (!whole)
         crop.x0 = c_.crop_x, crop.y0 = c_.crop_y, crop.x1 = c_.crop_x + c_.crop_w, crop.y1 = c_.crop_y + c_.crop_h;
     std::vector<uint8_t> y((size_t)c_.w * c_.h), file;
-    const int64_t period = 1000 / (c_.fps ? c_.fps : 1);
+    /* at most two shots a second: each is a whole-screen PNG from the compositor */
+    const int64_t period = std::max<int64_t>(500, 1000 / (c_.fps ? c_.fps : 1));
     bool told = false;
     int backoff_s = 3;
     int64_t retry_ms = 0;
@@ -308,7 +309,7 @@ void ScreenGrab::run_shots()
         }
         if (!told)
             log_info("hud: reading the centre screen with screenshots (%s, %ux%u, up to %u a second)",
-                     c_.shooter.c_str(), c_.w, c_.h, c_.fps);
+                     c_.shooter.c_str(), c_.w, c_.h, (unsigned)(1000 / period));
         told = true;
         const int64_t t0 = now_ms();
         std::string why;

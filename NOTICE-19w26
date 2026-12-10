@@ -34,7 +34,9 @@ version 3. Modified on 2026-12-08:
 - native/waze-hud-19w26/src/screen_grab.cpp, src/screen_grab.h, src/main.cpp,
   waze-hud-19w26.conf, systemd/waze-hud-19w26.service, Makefile: on units
   without winston-grabber the centre screen is read from
-  ivi-screenshot-control's PNG (hud_grab_mode = auto|winston|ivi).
+  ivi-screenshot-control's PNG (hud_grab_mode = auto|winston|ivi), at most
+  two a second; the arrows run without CarPlay's cluster stream
+  (hud_without_stream, 1.2.1).
 
 Added: README-19w26.md, NOTICE-19w26, deps/cluster-render-0.3.7 (a copy
 from waze-hud), and native/cluster-render-vs2/dcsm/third_party/vsomeip2

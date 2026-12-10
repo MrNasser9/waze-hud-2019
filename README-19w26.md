@@ -59,6 +59,10 @@ the centre screen.
   `aapd` are out of recmgr.
 - `hud_backend = image`: the arrow is drawn on cluster-render-vs2's `hud`
   target.
+- `hud_without_stream = 1` (1.2.1): 19w26's CarPlay sends no cluster
+  stream, and upstream turns the arrows on only while that stream is live,
+  so on 19w26 they never came on. Now they follow Waze's card on the centre
+  screen alone (no card: no arrow), with at most two screenshots a second.
 - The guard against robertnisipeanu's Maps on cluster is off, because this
   tool doesn't patch CarPlay. Its units no longer wait for that tool to be
   removed.
